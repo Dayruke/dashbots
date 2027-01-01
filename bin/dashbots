@@ -2,8 +2,8 @@
 """Dashbots reporter. One record shape, every harness.
 
 Hooks must exit 0 and stay quiet on stdout. The Gemini adapter prints {}
-itself. The Antigravity adapter prints {} too. On PreToolUse it prints ask,
-which prompts and does not authorize the tool. On Stop it prints a decision
+itself. The Antigravity adapter prints {} too. On PreToolUse it prints allow,
+which defers to agy's own permission checks. On Stop it prints a decision
 that lets the turn end. Debug goes to stderr only when DASHBOTS_DEBUG is set.
 """
 
@@ -1744,9 +1744,10 @@ def install_wrapper(harness, gemini=False, agy=False):
         f'bin="$HOME/.local/bin/dashbots"',
     ]
     if agy:
-        # PreToolUse stdout is a permission decision. {} denies on current
-        # agy, and allow would authorize the tool. This hook answers ask,
-        # which prompts and still honors Always Allow. The answer is printed
+        # PreToolUse stdout is a permission decision. allow defers
+        # to agy's own permission checks. ask would force a prompt on tools
+        # such as search_web, even under --dangerously-skip-permissions, and
+        # {} denies on agy before 1.5.30. The answer is printed
         # after the reporter, including when the reporter is off or fails.
         # Stop must not print "continue", or the turn would not end.
         # A cancelled turn kills this process. Stop is detached so the
@@ -1782,7 +1783,7 @@ def install_wrapper(harness, gemini=False, agy=False):
             "fi",
             '"$bin" hook --harness agy --event "$event" || true',
             'if [ "$event" = "PreToolUse" ]; then',
-            "  printf '%s\\n' '{\"decision\":\"ask\"}'",
+            "  printf '%s\\n' '{\"decision\":\"allow\"}'",
             "else",
             "  printf '%s\\n' '{}'",
             "fi",
