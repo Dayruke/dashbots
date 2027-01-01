@@ -35,10 +35,11 @@ if [ "$event" = "Stop" ]; then
   exit 0
 fi
 "$bin" hook --harness agy --event "$event" || true
-# {} denies on current agy. allow would authorize the tool. ask prompts
-# and still honors Always Allow. Printed even when the reporter fails.
+# allow defers to agy's own permission checks. ask would force a prompt on
+# tools such as search_web, even under --dangerously-skip-permissions.
+# Printed even when the reporter fails.
 if [ "$event" = "PreToolUse" ]; then
-  printf '%s\n' '{"decision":"ask"}'
+  printf '%s\n' '{"decision":"allow"}'
 else
   printf '%s\n' '{}'
 fi
